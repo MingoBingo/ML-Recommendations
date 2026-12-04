@@ -22,12 +22,13 @@ def init_model():
     movies["avg_rating"] = movies["avg_rating"].fillna(0).round(2)
     movies["num_ratings"] = movies["num_ratings"].fillna(0).astype(int)
 
-
+    # Filtrăm filmele populare și eliminăm eventualele titluri duplicate pentru a evita erorile de indexare
     popular_movies = movies[movies["num_ratings"] >= 10].copy()
+    popular_movies = popular_movies.drop_duplicates(subset=["title"])
+    
     filtered_ratings = ratings[ratings["movieId"].isin(popular_movies["movieId"])].copy()
     user_means = filtered_ratings.groupby("userId")["rating"].transform("mean")
     filtered_ratings["rating_centered"] = (filtered_ratings["rating"] - user_means)
-
 
     movie_user_matrix = filtered_ratings.pivot(index="movieId", columns="userId", values="rating_centered").fillna(0)
 
@@ -38,7 +39,9 @@ def init_model():
 
     movie_ids = movie_user_matrix.index.tolist()
     movies_indexed = popular_movies.set_index("movieId")
-    title_to_id = pd.Series(popular_movies["movieId"].values, index=popular_movies["title"]).drop_duplicates()
+    
+    # Acum indexul este unic garantat
+    title_to_id = pd.Series(popular_movies["movieId"].values, index=popular_movies["title"])
 
     return movies_indexed, movie_user_matrix, sparse_matrix, knn, movie_ids, title_to_id
 
@@ -52,11 +55,15 @@ def init_model():
 ) = init_model()
 
 def get_recommendations(title, min_votes=20, top_n=6):
-    
     if title not in title_to_id:
         return []
 
     movie_id = title_to_id[title]
+    
+    # Verificăm dacă movieId-ul există în matricea curentă (în caz că a fost eliminat la duplicate)
+    if movie_id not in movie_ids:
+        return []
+
     matrix_idx = movie_ids.index(movie_id)
 
     distances, neighbor_indices = knn.kneighbors(sparse_matrix[matrix_idx], n_neighbors=50)
@@ -65,6 +72,9 @@ def get_recommendations(title, min_votes=20, top_n=6):
 
     for dist, idx in zip(distances.flatten()[1:], neighbor_indices.flatten()[1:]):
         rec_movie_id = movie_ids[idx]
+        if rec_movie_id not in movies_indexed.index:
+            continue
+            
         movie_info = movies_indexed.loc[rec_movie_id]
 
         if movie_info["num_ratings"] >= min_votes:
@@ -94,21 +104,19 @@ def index():
         if selected_movie in title_to_id:
             recommendations = get_recommendations(selected_movie, min_votes=min_votes)
             if not recommendations:
-                error = ("Nu s-au găsit recomandări cu acest număr minim de voturi."
-                    " Scade pragul!")
+                error = "Nu s-au găsit recomandări cu acest număr minim de voturi. Scade pragul!"
         else:
-                error = ("Filmul nu a fost găsit (sau are sub 10 voturi). Alege unul"
-                " din lista sugerată.")
+            error = "Filmul nu a fost găsit (sau are sub 10 voturi). Alege unul din lista sugerată."
 
     all_titles = sorted(title_to_id.index.tolist())
     return render_template(
-            "index.html",
-            titles = all_titles,
-            recommendations = recommendations,
-            selected_movie = selected_movie,
-            min_votes = min_votes,
-            error = error,
-        )
+        "index.html",
+        titles=all_titles,
+        recommendations=recommendations,
+        selected_movie=selected_movie,
+        min_votes=min_votes,
+        error=error,
+    )
 
 if __name__ == "__main__":
-        app.run(debug=True, port=5000)
+    app.run(debug=True, port=5000)

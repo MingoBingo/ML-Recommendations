@@ -24,9 +24,12 @@ def init_model():
 
 
     popular_movies = movies[movies["num_ratings"] >= 10].copy()
-    filtered_ratings = ratings[ratings["movieId"].isin(popular_movies["movieId"])]
+    filtered_ratings = ratings[ratings["movieId"].isin(popular_movies["movieId"])].copy()
+    user_means = filtered_ratings.groupby("userId")["rating"].transform("mean")
+    filtered_ratings["rating_centered"] = (filtered_ratings["rating"] - user_means)
 
-    movie_user_matrix = filtered_ratings.pivot(index="movieId", columns="userId", values="rating").fillna(0)
+
+    movie_user_matrix = filtered_ratings.pivot(index="movieId", columns="userId", values="rating_centered").fillna(0)
 
     sparse_matrix = csr_matrix(movie_user_matrix.values)
 
@@ -65,7 +68,7 @@ def get_recommendations(title, min_votes=20, top_n=6):
         movie_info = movies_indexed.loc[rec_movie_id]
 
         if movie_info["num_ratings"] >= min_votes:
-            similarity_pct = round((1 - dist) * 100, 1)
+            similarity_pct = max(0.0, round((1 - dist) * 100, 1))
             results.append({
                 "title": movie_info["title"],
                 "genres": movie_info["genres"],

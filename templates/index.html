@@ -4,187 +4,372 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Recomandări Filme - ML Project (kNN)</title>
+  <title>Recomandări Filme — Sistem Hibrid</title>
   <style>
+    :root {
+      --bg-page: #eef2f7;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --rating-bg: #fef3c7;
+      --rating-text: #92400e;
+      --error-bg: #fef2f2;
+      --error-text: #b91c1c;
+      --error-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background-color: #f4f6f9;
-      color: #333;
-      max-width: 850px;
-      margin: 40px auto;
-      padding: 20px;
+      font-family: "Inter", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(160deg, #eef2f7 0%, #e2e8f0 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 18px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
     }
 
     .card {
-      background: white;
-      padding: 25px;
-      border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      background: var(--bg-card);
+      padding: 32px;
+      border-radius: 18px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+    .header {
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
     }
 
     h1 {
-      margin-top: 0;
-      color: #1a202c;
+      margin: 0 0 10px 0;
+      font-size: 28px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 190px;
+      gap: 16px;
+      align-items: end;
+    }
+
+    @media (max-width: 660px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        padding: 22px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
     }
 
     .form-group {
-      margin-bottom: 15px;
+      margin-bottom: 0;
     }
 
     label {
       display: block;
       font-weight: 600;
-      margin-bottom: 5px;
+      font-size: 14px;
+      color: var(--text-main);
+      margin-bottom: 7px;
     }
 
     input[type="text"],
     input[type="number"] {
       width: 100%;
-      padding: 10px;
-      border: 1px solid #cbd5e0;
-      border-radius: 6px;
-      box-sizing: border-box;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background-color: var(--bg-soft);
+      color: var(--text-main);
       font-size: 15px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
 
-    button {
-      background-color: #2563eb;
-      color: white;
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      outline: none;
+      background-color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .btn-submit {
+      margin-top: 18px;
+      background: linear-gradient(135deg, var(--accent) 0%, #6366f1 100%);
+      color: #ffffff;
       border: none;
-      padding: 12px 20px;
-      font-size: 16px;
-      border-radius: 6px;
+      padding: 13px 22px;
+      font-size: 15.5px;
+      font-weight: 650;
+      border-radius: 10px;
       cursor: pointer;
       width: 100%;
-      font-weight: 600;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.24);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
-    button:hover {
-      background-color: #1d4ed8;
+    .btn-submit:hover {
+      background: linear-gradient(135deg, var(--accent-hover) 0%, #4f46e5 100%);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0);
     }
 
     .error {
-      background: #fee2e2;
-      color: #b91c1c;
-      padding: 12px;
-      border-radius: 6px;
-      margin-top: 20px;
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-top: 22px;
+      font-size: 14.5px;
+      font-weight: 500;
+    }
+
+    .results-section {
+      margin-top: 30px;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .results-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .results-count {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 25px;
+      min-width: 640px;
     }
 
     th,
     td {
       text-align: left;
-      padding: 12px;
-      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
     }
 
     th {
+      background-color: var(--bg-soft);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tbody tr {
+      transition: background-color 0.15s ease;
+    }
+
+    tbody tr:hover {
       background-color: #f8fafc;
-      color: #475569;
+    }
+
+    .movie-title {
+      font-weight: 650;
+      color: var(--text-main);
+    }
+
+    .genres-text {
+      color: var(--text-muted);
+      font-size: 14px;
     }
 
     .badge-sim {
-      background: #dcfce7;
-      color: #166534;
-      padding: 4px 9px;
-      border-radius: 12px;
+      display: inline-block;
+      background: var(--success-bg);
+      color: var(--success-text);
+      padding: 5px 10px;
+      border-radius: 999px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .badge-rating {
-      background: #dbeafe;
-      color: #1e40af;
-      padding: 4px 9px;
-      border-radius: 12px;
+      display: inline-block;
+      background: var(--rating-bg);
+      color: var(--rating-text);
+      padding: 5px 10px;
+      border-radius: 999px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
-    .table-wrap {
-      overflow-x: auto;
+    .votes-text {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 14px;
     }
   </style>
 </head>
 
 <body>
-  <div class="card">
-    <h1>🎬 Sistem de Recomandare Filme</h1>
-    <p>
-      Introdu un film care îți place, iar modelul
-      <strong>k-Nearest Neighbors</strong> (Collaborative Filtering) va genera
-      recomandări similare.
-    </p>
-
-    <form method="POST" action="/">
-      <div class="form-group">
-        <label for="movie_title">Caută un film:</label>
-        <input type="text" list="movies_list" id="movie_title" name="movie_title" placeholder="Ex: Matrix, The (1999)"
-          value="{{ selected_movie or '' }}" autocomplete="off" required />
-        <!-- prettier-ignore -->
-        <datalist id="movies_list">
-          {% for title in titles or [] %}
-          <option value="{{ title }}"></option>
-          {% endfor %}
-        </datalist>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <span class="eyebrow">Sistem Hibrid de Recomandare</span>
+        <h1>🎬 Descoperă filme pe gustul tău</h1>
+        <p class="subtitle">
+          Alege un film de referință și ajustează pragul minim de recenzii. Sistemul combină
+          <strong>similaritatea rating-urilor</strong> (<em>Collaborative Filtering</em> cu kNN) cu
+          <strong>potrivirea genurilor</strong> (<em>Content-Based Filtering</em>) pentru sugestii mai relevante.
+        </p>
       </div>
 
-      <div class="form-group">
-        <label for="min_votes">Număr minim de recenzii:</label>
-        <input
-          type="number"
-          id="min_votes"
-          name="min_votes"
-          value="{{ min_votes or 20 }}"
-          min="10"
-          max="500"
-        />
+      <form method="POST" action="/">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="movie_title">Caută un film</label>
+            <input
+              type="text"
+              list="movies_list"
+              id="movie_title"
+              name="movie_title"
+              placeholder="Ex: The Matrix (1999)"
+              value="{{ selected_movie or '' }}"
+              autocomplete="off"
+              required
+            />
+            <!-- prettier-ignore -->
+            <datalist id="movies_list">
+              {% for title in titles or [] %}
+              <option value="{{ title }}"></option>
+              {% endfor %}
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="min_votes">Minim recenzii</label>
+            <input
+              type="number"
+              id="min_votes"
+              name="min_votes"
+              value="{{ min_votes or 20 }}"
+              min="10"
+              max="500"
+            />
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit">Generează recomandări</button>
+      </form>
+
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+
+      {% if recommendations %}
+      <div class="results-section">
+        <div class="results-header">
+          <h3>Recomandări pentru <em>{{ selected_movie }}</em></h3>
+          <span class="results-count">{{ recommendations|length }} rezultate afișate</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Titlu Film</th>
+                <th>Genuri</th>
+                <th>Potrivire</th>
+                <th>Rating Mediu</th>
+                <th>Recenzii</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for movie in recommendations %}
+              <tr>
+                <td><span class="movie-title">{{ movie.title }}</span></td>
+                <td><span class="genres-text">{{ (movie.genres or '')|replace('|', ', ') }}</span></td>
+                <td>
+                  <span class="badge-sim">{{ '%.1f'|format(movie.similarity) }}%</span>
+                </td>
+                <td>
+                  <span class="badge-rating">⭐ {{ '%.2f'|format(movie.avg_rating) }}</span>
+                </td>
+                <td><span class="votes-text">{{ movie.num_ratings }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
-
-      <button type="submit">Generează recomandări</button>
-    </form>
-
-    {% if error %}
-    <div class="error">{{ error }}</div>
-    {% endif %}
-
-    {% if recommendations %}
-    <h3>Recomandări similare cu <em>{{ selected_movie }}</em>:</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Titlu Film</th>
-            <th>Genuri</th>
-            <th>Similaritate kNN</th>
-            <th>Rating Mediu</th>
-            <th>Nr. Voturi</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for movie in recommendations %}
-          <tr>
-            <td><strong>{{ movie.title }}</strong></td>
-            <td>{{ (movie.genres or '')|replace('|', ', ') }}</td>
-            <td>
-              <span class="badge-sim">{{ '%.1f'|format(movie.similarity) }}%</span>
-            </td>
-            <td>
-              <span class="badge-rating">⭐ {{ '%.2f'|format(movie.avg_rating) }}</span>
-            </td>
-            <td>{{ movie.num_ratings }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      {% endif %}
     </div>
-    {% endif %}
   </div>
 </body>
 
